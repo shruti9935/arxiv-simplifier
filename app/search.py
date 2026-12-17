@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 from fastembed import TextEmbedding
 
+from app.filters import Filters
 from app.latex import clean
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,13 +39,19 @@ class Index:
             papers[column] = papers[column].map(clean)
         return cls(papers, vectors, load_model())
 
-    def search(self, query: str, subject: str | None = None, k: int = 10) -> pd.DataFrame:
-        """The k papers closest in meaning to the query, best first, with a `score`."""
-        if not query.strip():
-            return self.papers.head(0).assign(score=[])
-        scores = self.vectors @ embed(self.model, [query])[0]
-        if subject:
-            scores = np.where(self.papers["subject"] == subject, scores, -np.inf)
-        best = np.argsort(-scores)[:k]
-        best = best[np.isfinite(scores[best])]
-        return self.papers.iloc[best].assign(score=scores[best])
+    def search(self, query: str, filters: Filters = Filters(), k: int = 10, newest: bool = False) -> pd.DataFrame:
+        """Up to k papers that pass the filters, with a `score`.
+
+        With a query: the closest in meaning, best first (or those same papers, newest first).
+        Without one: the newest papers that pass the filters.
+        """
+        rows = np.flatnonzero(filters.mask(self.papers))
+        if query.strip():
+            scores = self.vectors[rows] @ embed(self.model, [query])[0]
+            best = np.argsort(-scores)[:k]
+            found = self.papers.iloc[rows[best]].assign(score=scores[best])
+        else:
+            found, newest = self.papers.iloc[rows].assign(score=np.nan), True
+        if newest:
+            found = found.sort_values("published", ascending=False, kind="stable")
+        return found.head(k)

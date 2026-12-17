@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
@@ -14,3 +15,54 @@ def test_search_then_open_a_paper():
     opens[1].click().run()
     assert not page.exception
     assert any(b.label == "Explain this paper" for b in page.button)
+
+
+def shown(page):
+    return [b.key.removeprefix("open-") for b in page.button if b.key and b.key.startswith("open-")]
+
+
+def test_filters_narrow_the_results_and_can_be_cleared():
+    page = AppTest.from_file(PAGE, default_timeout=120).run()
+    assert not shown(page)
+    page.selectbox(key="subject").set_value("Computer Science").run()
+    page.multiselect(key="topics").set_value(["cs.CV"]).run()
+    page.text_input(key="words").set_value("cancer").run()
+    assert not page.exception and shown(page)  # works with no search text
+
+    page.selectbox(key="subject").set_value("Economics").run()  # cs.CV is not an economics topic
+    assert not page.exception and page.multiselect(key="topics").value == []
+
+    page.text_input(key="author").set_value("zzzz").run()
+    assert not page.exception and not shown(page) and page.info
+
+    next(b for b in page.button if b.label == "Clear filters").click().run()
+    assert not page.exception and not shown(page)
+    assert page.selectbox(key="subject").value == "All subjects" and page.text_input(key="author").value == ""
+
+
+def test_date_range_can_be_set_and_cleared():
+    page = AppTest.from_file(PAGE, default_timeout=120).run()
+    page.text_input(key="query").set_value("how black holes form").run()
+    page.select_slider(key="months").set_value((date(2025, 1, 1), date(2025, 3, 1))).run()
+    assert not page.exception and len(shown(page)) == 12
+    assert any("pass your filters" in c.value for c in page.caption)
+    next(b for b in page.button if b.label == "Clear filters").click().run()
+    assert not page.exception
+    assert not any("pass your filters" in c.value for c in page.caption)
+
+
+def test_show_more_adds_results_and_a_new_search_starts_again():
+    page = AppTest.from_file(PAGE, default_timeout=120).run()
+    page.text_input(key="query").set_value("how black holes form").run()
+    next(b for b in page.button if b.label == "Show more").click().run()
+    assert not page.exception and len(shown(page)) == 24
+    page.text_input(key="query").set_value("why do prices rise").run()
+    assert not page.exception and len(shown(page)) == 12
+
+
+def test_browse_a_subject_then_go_home():
+    page = AppTest.from_file(PAGE, default_timeout=120).run()
+    page.button(key="browse-Economics").click().run()
+    assert not page.exception and len(shown(page)) == 12
+    page.button(key="home").click().run()
+    assert not page.exception and not shown(page)

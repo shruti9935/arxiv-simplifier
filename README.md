@@ -7,7 +7,7 @@ Search research papers in your own words, then read them in plain English.
 ## What it does
 
 1. **Search by meaning.** Type "AI that detects cancer" and it also finds papers that say "tumour classification".
-2. **Filter by subject.** All 8 arXiv subjects are covered, from physics to economics.
+2. **Filter, if you want to.** Narrow results by subject, topic, date, author or words that must appear. You can also browse with filters alone.
 3. **Explain.** Each paper is broken into the problem, the method, the findings, why it matters, its limits and the hard words, for a beginner, a student or an expert.
 4. **Show the evidence.** Each explanation can quote the paper. A quote is shown only if the app finds it in the paper's text.
 

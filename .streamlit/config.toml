@@ -1,0 +1,24 @@
+[client]
+toolbarMode = "minimal"
+
+[theme]
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFontWeights = [650, 650, 650, 650, 650, 650]
+baseRadius = "10px"
+
+[theme.light]
+primaryColor = "#0f766e"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f1f6f5"
+textColor = "#17201f"
+linkColor = "#0f766e"
+borderColor = "#d8e0de"
+
+[theme.dark]
+primaryColor = "#12857b"
+backgroundColor = "#101615"
+secondaryBackgroundColor = "#1a2322"
+textColor = "#e5ecea"
+linkColor = "#6fd0c5"
+borderColor = "#31403d"

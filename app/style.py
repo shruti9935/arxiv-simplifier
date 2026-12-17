@@ -1,0 +1,75 @@
+"""Page styling that Streamlit's own theme settings cannot do. Colours come from .streamlit/config.toml."""
+
+import streamlit as st
+
+
+def colour(name: str) -> str:
+    """A theme colour that follows the visitor's light or dark mode."""
+    return f"light-dark({st.get_option(f'theme.light.{name}')}, {st.get_option(f'theme.dark.{name}')})"
+
+
+def css() -> str:
+    return (f"<style>.stApp {{--accent: {colour('primaryColor')}; --tint: {colour('secondaryBackgroundColor')}}}"
+            f"{RULES}</style>")
+
+
+RULES = """
+.stMainBlockContainer {padding-top: 2.5rem; padding-bottom: 3rem; max-width: 1280px}
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {color: inherit; opacity: 1}
+[data-testid="stCaptionContainer"] p {opacity: .74}
+
+h1 {font-size: 2rem !important; padding: 0 !important}
+blockquote {color: inherit !important; opacity: .85}
+
+/* results: the whole card can be clicked, not just the title */
+[class*="st-key-card-"] {position: relative; gap: .3rem; padding: .8rem 1rem}
+[class*="st-key-card-"]:hover {border-color: var(--accent)}
+[class*="st-key-card-"] button {padding: 0; min-height: 0; text-align: left; justify-content: flex-start}
+[class*="st-key-card-"] button > div {justify-content: flex-start}
+[class*="st-key-card-"] button p {font-weight: 600; line-height: 1.4; white-space: normal; text-align: left}
+[class*="st-key-card-"] button::after {content: ""; position: absolute; inset: 0}
+[class*="st-key-card-"] button:focus-visible::after {outline: 2px solid var(--accent); border-radius: 6px}
+[class*="st-key-card-"] .stElementContainer, [class*="st-key-card-"] .stElementContainer * {position: static}
+
+[class*="st-key-paper-"] h2 {font-size: 1.6rem; line-height: 1.3; padding-top: 0}
+[class*="st-key-paper-"] h3 {font-size: 1.08rem; padding: .5rem 0 .25rem}
+.st-key-summary {background: var(--tint); border-radius: 6px; padding: 1rem 1.2rem}
+.st-key-summary p {font-size: 1.15rem; line-height: 1.5}
+
+/* wide screens: the open paper stays in view while the list scrolls */
+@media (min-width: 641px) {
+  .st-key-back {display: none}
+  [data-testid="stLayoutWrapper"]:has(> [class*="st-key-paper-"]) {position: sticky; top: 1rem}
+  [class*="st-key-paper-"] {max-height: calc(100vh - 2rem); overflow-y: auto; flex-wrap: nowrap}
+  [class*="st-key-paper-"] > * {flex-shrink: 0}
+}
+/* phones: either the list or one paper, never both */
+@media (max-width: 640px) {
+  .st-key-view-list .stColumn:has([class*="st-key-paper-"]) {display: none}
+  .st-key-view-paper .stColumn:has(.st-key-results) {display: none}
+  .stApp:has(.st-key-view-paper) .st-key-controls {display: none}
+}
+"""
+
+
+def card_class(paper_id: str) -> str:
+    """The class Streamlit gives to the container whose key is card-<paper id>."""
+    return "st-key-card-" + "".join(c if c.isalnum() or c in "-_" else "-" for c in paper_id)
+
+
+def mark_open(paper_id: str) -> str:
+    return (f"<style>.{card_class(paper_id)} {{border-color: var(--accent); "
+            "background: var(--tint)}</style>")
+
+
+def scroll(opened: str | None, last: str | None) -> str:
+    """Bring a newly opened paper fully into view. On a phone, going back returns to the same place in the list."""
+    phone = "if (window.innerWidth <= 640) "
+    if opened:
+        move = (phone + "document.querySelector('[data-testid=\"stMain\"]')?.scrollTo(0, 0); "
+                "else document.querySelector('[class*=\"st-key-paper-\"]')?.scrollIntoView({block: 'nearest'})")
+    elif last:
+        move = phone + f"document.querySelector('.{card_class(last)}')?.scrollIntoView({{block: 'center'}})"
+    else:
+        move = ""
+    return f"<script>/* {opened} */ setTimeout(() => {{ {move} }}, 150)</script>"
