@@ -142,7 +142,7 @@ def welcome():
         for example in EXAMPLES:
             st.button(example, on_click=use_example, args=(example,))
     st.markdown("**Or browse the newest papers in a subject**")
-    with st.container(horizontal=True):
+    with st.container(horizontal=True, gap="xsmall"):
         for subject in SUBJECTS:
             st.button(subject, key=f"browse-{subject}", on_click=browse, args=(subject,))
     st.space("small")

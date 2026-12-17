@@ -14,7 +14,8 @@ def css() -> str:
 
 
 RULES = """
-.stMainBlockContainer {padding-top: 2.5rem; padding-bottom: 3rem; max-width: 1280px}
+/* Streamlit hosting lays a solid 60px bar over the top of the page and a badge over the bottom corner */
+.stMainBlockContainer {padding-top: 5rem; padding-bottom: 5rem; max-width: 1280px}
 [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {color: inherit; opacity: 1}
 [data-testid="stCaptionContainer"] p {opacity: .74}
 
@@ -39,8 +40,8 @@ blockquote {color: inherit !important; opacity: .85}
 /* wide screens: the open paper stays in view while the list scrolls */
 @media (min-width: 641px) {
   .st-key-back {display: none}
-  [data-testid="stLayoutWrapper"]:has(> [class*="st-key-paper-"]) {position: sticky; top: 1rem}
-  [class*="st-key-paper-"] {max-height: calc(100vh - 2rem); overflow-y: auto; flex-wrap: nowrap}
+  [data-testid="stLayoutWrapper"]:has(> [class*="st-key-paper-"]) {position: sticky; top: 4.75rem}
+  [class*="st-key-paper-"] {max-height: calc(100vh - 5.75rem); overflow-y: auto; flex-wrap: nowrap; scroll-margin: 4.75rem 0 1rem}
   [class*="st-key-paper-"] > * {flex-shrink: 0}
 }
 /* phones: either the list or one paper, never both */
@@ -58,8 +59,9 @@ def card_class(paper_id: str) -> str:
 
 
 def mark_open(paper_id: str) -> str:
-    return (f"<style>.{card_class(paper_id)} {{border-color: var(--accent); "
-            "background: var(--tint)}</style>")
+    """Highlight the open paper's card. Phones show the list on its own, so nothing is open there."""
+    return (f"<style>@media (min-width: 641px) {{.{card_class(paper_id)} "
+            "{border-color: var(--accent); background: var(--tint)}}</style>")
 
 
 def scroll(opened: str | None, last: str | None) -> str:
