@@ -7,5 +7,5 @@ __pycache__/
 cache/
 .pytest_cache/
 
-# Local explainer, kept off GitHub
-docs/how-it-works.html
+# Local docs, kept off GitHub
+docs/

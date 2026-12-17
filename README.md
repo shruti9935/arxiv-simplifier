@@ -2,8 +2,6 @@
 
 Search research papers in your own words, then read them in plain English.
 
-![Search results on the left, the explanation on the right](docs/screenshot.png)
-
 ## What it does
 
 1. **Search by meaning.** Type "AI that detects cancer" and it also finds papers that say "tumour classification".
