@@ -7,7 +7,7 @@ import streamlit as st
 from app.explain import LEVELS, ExplainError, explain
 from app.filters import Filters
 from app.search import Index
-from app.style import css, mark_open, scroll
+from app.style import css, fade_in, mark_open, scroll
 from app.topics import topic_name
 
 st.set_page_config(page_title="arXiv Simplifier", page_icon="📄", layout="wide")
@@ -32,7 +32,7 @@ def get_index() -> Index:
 
 index = get_index()
 state = st.session_state
-for name, value in {"paper_id": None, "last_paper": None, "query": "", "shown": PAGE}.items():
+for name, value in {"paper_id": None, "last_paper": None, "query": "", "shown": PAGE, "searches": 0}.items():
     state.setdefault(name, value)
 
 
@@ -47,6 +47,13 @@ def back_to_list():
 def new_results():
     """Anything that changes the list starts again from its top."""
     state.paper_id, state.last_paper, state.shown = None, None, PAGE
+
+
+def search_clicked():
+    """Always start again from the best result, even when the words and filters are the same as before."""
+    new_results()
+    state.searches += 1
+    state.confirm = True
 
 
 def show_more():
@@ -120,8 +127,8 @@ def search_controls() -> Filters:
     left, middle, right = st.columns([6, 1.2, 2], vertical_alignment="bottom")
     left.text_input("What do you want to learn about?", key="query",
                     placeholder="Describe it in your own words", on_change=new_results)
-    # clicking away from the box sends the new text, so the button needs no code of its own
-    middle.button("Search", key="search", type="primary", width="stretch", icon=":material/search:")
+    middle.button("Search", key="search", type="primary", width="stretch", icon=":material/search:",
+                  on_click=search_clicked)
     right.selectbox("Subject", [ALL, *SUBJECTS], key="subject", on_change=subject_changed)
     more_filters()
 
@@ -214,11 +221,18 @@ def selected():
     return None if match.empty else match.iloc[0]
 
 
+def results_heading(count: int) -> str:
+    papers = "paper" if count == 1 else "papers"
+    query = " ".join(state.query.split())
+    if not query:
+        return f"{count} newest {papers}"
+    return f"{count} closest {papers} for “{query[:60]}{'...' if len(query) > 60 else ''}”"
+
+
 def result_list(results, total, current):
     searching = bool(state.query.strip())
     with st.container(horizontal=True, vertical_alignment="center", horizontal_alignment="distribute"):
-        st.markdown(f"**{len(results)} {'closest' if searching else 'newest'} papers**" if len(results) > 1
-                    else "**1 paper**", width="content")
+        st.text(results_heading(len(results)), width="content")
         if searching:
             st.segmented_control("Order", ["Best match", "Newest first"], key="order", required=True,
                                  label_visibility="collapsed", on_change=back_to_list)
@@ -247,12 +261,18 @@ def page():
             with st.container(horizontal=True, vertical_alignment="center"):
                 st.caption(f"{total:,} of {len(index.papers):,} papers pass your filters", width="content")
                 st.button("Clear filters", on_click=clear_filters, type="tertiary", icon=":material/close:")
+    confirm = state.pop("confirm", False)
     if not total:
         st.info("No papers pass all of these filters. Try removing one.")
     elif not state.query.strip() and not filtering:
+        if confirm:
+            st.toast("Type what you want to learn about, or choose a filter.", icon=":material/info:")
         welcome()
     else:
         results = index.search(state.query, filters, k=state.shown, newest=state.order == "Newest first")
+        if confirm:
+            st.toast(f"Results updated: {len(results)} of {total:,} matching papers" if filtering else "Results updated",
+                     icon=":material/check:")
         opened = selected()
         paper = results.iloc[0] if opened is None else opened
         with st.container(key="view-list" if opened is None else "view-paper"):
@@ -261,7 +281,8 @@ def page():
                 result_list(results, total, paper["id"])
             with right, st.container(border=True, key=f"paper-{paper['id']}"):
                 show_paper(paper)
-        st.html(scroll(state.paper_id, state.last_paper), unsafe_allow_javascript=True)
+        st.html(fade_in(list(results["id"])))
+        st.html(scroll(state.paper_id, state.last_paper, state.searches), unsafe_allow_javascript=True)
     st.divider()
     st.caption(f"A sample of {len(index.papers):,} arXiv papers across {len(SUBJECTS)} subjects, published "
                f"{index.papers['published'].min():%b %Y} to {index.papers['published'].max():%b %Y}. "

@@ -66,3 +66,22 @@ def test_browse_a_subject_then_go_home():
     assert not page.exception and len(shown(page)) == 12
     page.button(key="home").click().run()
     assert not page.exception and not shown(page)
+
+
+def test_search_button_always_answers():
+    page = AppTest.from_file(PAGE, default_timeout=120).run()
+    page.button(key="search").click().run()  # nothing typed yet
+    assert not page.exception and "Type what you want" in page.toast[0].value
+
+    page.text_input(key="query").set_value("how black holes form").run()
+    first = shown(page)
+    page.button(key=f"open-{first[3]}").click().run()
+    assert page.session_state.paper_id == first[3]
+    page.button(key="search").click().run()  # same words: back to the best result, and say so
+    assert not page.exception and shown(page) == first and page.session_state.paper_id is None
+    assert page.toast[0].value == "Results updated"
+
+    page.text_input(key="words").set_value("mass").run()
+    assert not page.toast and shown(page) != first
+    page.button(key="search").click().run()
+    assert not page.exception and page.toast[0].value.startswith("Results updated: 12 of")

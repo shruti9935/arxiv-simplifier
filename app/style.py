@@ -1,5 +1,7 @@
 """Page styling that Streamlit's own theme settings cannot do. Colours come from .streamlit/config.toml."""
 
+import zlib
+
 import streamlit as st
 
 
@@ -19,6 +21,10 @@ RULES = """
 [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {color: inherit; opacity: 1}
 [data-testid="stCaptionContainer"] p {opacity: .74}
 
+/* the "Results updated" message never blocks a click, and goes away even with the pointer on it */
+[data-testid="stToastContainer"], [data-testid="stToastContainer"] * {pointer-events: none}
+.st-key-results {scroll-margin-top: 4.75rem}
+.st-key-results .stText * {font-weight: 600; white-space: normal; overflow-wrap: anywhere; font-family: inherit}
 h1 {font-size: 2rem !important; padding: 0 !important}
 blockquote {color: inherit !important; opacity: .85}
 
@@ -46,6 +52,7 @@ blockquote {color: inherit !important; opacity: .85}
 }
 /* phones: either the list or one paper, never both */
 @media (max-width: 640px) {
+  [data-testid="stToastContainer"] {top: auto !important; bottom: 4rem}
   .st-key-view-list .stColumn:has([class*="st-key-paper-"]) {display: none}
   .st-key-view-paper .stColumn:has(.st-key-results) {display: none}
   .stApp:has(.st-key-view-paper) .st-key-controls {display: none}
@@ -64,14 +71,27 @@ def mark_open(paper_id: str) -> str:
             "{border-color: var(--accent); background: var(--tint)}}</style>")
 
 
-def scroll(opened: str | None, last: str | None) -> str:
-    """Bring a newly opened paper fully into view. On a phone, going back returns to the same place in the list."""
+def fade_in(paper_ids: list[str]) -> str:
+    """Fade the list in whenever it holds different papers, so a change is easy to notice."""
+    name = f"updated-{zlib.crc32(' '.join(paper_ids).encode())}"
+    return (f"<style>@keyframes {name} {{from {{opacity: .15}}}} @media (prefers-reduced-motion: no-preference) "
+            f"{{.st-key-results {{animation: {name} .6s ease-out}}}}</style>")
+
+
+def scroll(opened: str | None, last: str | None, searches: int) -> str:
+    """Bring a newly opened paper fully into view. On a phone, going back returns to the same place in the list.
+
+    After a click on Search there, move down to the results if the filters have pushed them off the screen.
+    """
     phone = "if (window.innerWidth <= 640) "
     if opened:
         move = (phone + "document.querySelector('[data-testid=\"stMain\"]')?.scrollTo(0, 0); "
                 "else document.querySelector('[class*=\"st-key-paper-\"]')?.scrollIntoView({block: 'nearest'})")
     elif last:
         move = phone + f"document.querySelector('.{card_class(last)}')?.scrollIntoView({{block: 'center'}})"
+    elif searches:
+        move = (phone + "{ const r = document.querySelector('.st-key-results'); "
+                "if (r && r.getBoundingClientRect().top > window.innerHeight * .7) r.scrollIntoView() }")
     else:
         move = ""
-    return f"<script>/* {opened} */ setTimeout(() => {{ {move} }}, 150)</script>"
+    return f"<script>/* {opened} {searches} */ setTimeout(() => {{ {move} }}, 150)</script>"
